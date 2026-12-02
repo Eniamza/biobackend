@@ -240,8 +240,20 @@ class SimulationScheduler {
     }
   }
 
+  // True when MAX_ENTITIES is set and the entity count has reached it.
+  async isEntityCapReached() {
+    const maxEntities = parseInt(process.env.MAX_ENTITIES, 10);
+    if (!Number.isFinite(maxEntities)) return false;
+    return (await Entity.countDocuments()) >= maxEntities;
+  }
+
   async generateBonds() {
     try {
+      // No new bonds once the entity cap is reached: their cells could never evolve.
+      if (await this.isEntityCapReached()) {
+        return;
+      }
+
       // Get entities that are not currently bonding
       const availableEntities = await Entity.find({ 
         currentlyBondingWith: null 
@@ -383,6 +395,12 @@ class SimulationScheduler {
 
   async generateCells() {
     try {
+      // Stop cell division once the entity cap is reached: consolidations can no
+      // longer evolve, so further division would only grow them without bound.
+      if (await this.isEntityCapReached()) {
+        return;
+      }
+
       // Get current multiplier to affect cell division chance
       const latestMultiplier = await Multiplier.findOne().sort({ createdAt: -1 });
       const multiplierValue = latestMultiplier ? latestMultiplier.multiplier : 1.0;
