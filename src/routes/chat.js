@@ -3,9 +3,14 @@ import 'dotenv/config';
 
 import OpenAI from 'openai';
 
+// Runware serves GPT-6 Luna only through its OpenAI-compatible endpoints,
+// so we use the OpenAI SDK pointed at Runware's base URL.
 const client = new OpenAI({
-  apiKey: process.env['OPENAI_KEY'],
+  apiKey: process.env['RUNWARE_API_KEY'],
+  baseURL: 'https://api.runware.ai/v1',
 });
+
+const MODEL = 'openai:gpt@6-luna';
 
 
 export const chat = new Hono()
@@ -25,7 +30,7 @@ try {
       context = context.concat(messages);
   
       const response = await client.responses.create({
-        model: 'gpt-5.1-chat-latest',
+        model: MODEL,
         input: context
       });
   
